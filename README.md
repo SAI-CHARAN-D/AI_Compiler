@@ -1,5 +1,7 @@
 # ⚡ AI Compiler Dashboard
 
+**Live Demo**: [https://aicompiler-production-1a05.up.railway.app/](https://aicompiler-production-1a05.up.railway.app/)
+
 An intelligent, end-to-end compiler pipeline that translates natural-language application descriptions into complete, validated, and simulated software configurations (MySQL DDL, REST API endpoints, UI layouts, RBAC matrices, and Security Rules). Features a self-healing validator/repair loop and a premium SaaS-style dashboard.
 
 ---
