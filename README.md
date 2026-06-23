@@ -8,42 +8,46 @@ An intelligent, end-to-end compiler pipeline that translates natural-language ap
 
 ## 📐 System Design & Architecture
 
-The AI Compiler operates as a multi-stage compiler. It parses human-intent prompts, models them into a canonical Intermediate Representation (IR), generates implementation configs, runs automated integrity validations, applies self-healing repairs, and executes database logic inside a simulated sandboxed database.
+The AI Compiler operates as a multi-stage compiler. It parses human-intent prompts, models them into a canonical Intermediate Representation (IR), generates implementation configs, runs automated integrity validations, applies self-healing repairs, executes database logic inside a simulated sandboxed database, and links generated components back to source requirements via traceability mappings. It also supports iterative, parent-linked recompilation.
 
 ### Compilation Pipeline Flow
 
 ```mermaid
 graph TD
-    A[User Input Prompt] --> B[LLM Intent Extractor]
-    B -->|Atomic Reqs & Domain| C[LLM Assumption Engine]
-    C -->|Implicit Roles, Auth, DB defaults| D[IR Builder]
-    D -->|Canonical IR Model| E[Generators]
+    A[User Prompt / Recompile Prompt] --> B[FastAPI Backend]
+    B -->|/compile| C[LLM Intent Extractor]
+    B -->|/recompile parent_compile_id| C
+    C -->|Atomic Reqs & Domain| D[LLM Assumption Engine]
+    D -->|Implicit Roles, Auth, DB defaults| E[IR Builder]
+    E -->|Canonical IR Model| F[Generators]
     
     subgraph Generators Stage
-        E --> E1[MySQL DDL Generator]
-        E --> E2[API Routes Generator]
-        E --> E3[UI Page Layout Generator]
-        E --> E4[RBAC Matrix Generator]
-        E --> E5[Security Rule Generator]
+        F --> F1[MySQL DDL Generator]
+        F --> F2[API Routes Generator]
+        F --> F3[UI Page Layout Generator]
+        F --> F4[RBAC Matrix Generator]
+        F --> F5[Security Rule Generator]
     end
     
-    E1 & E2 & E3 & E4 & E5 --> F[Validator]
-    F -->|Detect Mismatches| G{Errors Found?}
-    G -->|Yes| H[Self-Healing Repair Engine]
-    H -->|Repaired Config| F
-    G -->|No| I[MySQL Simulator Executor]
+    F1 & F2 & F3 & F4 & F5 --> G[Validator]
+    G -->|Detect Mismatches| H{Errors Found?}
+    H -->|Yes| I[Self-Healing Repair Engine]
+    I -->|Repaired Config| G
+    H -->|No| J[MySQL Simulator Executor]
     
     subgraph Simulation sandboxing
-        I --> I1[Create sim_ uuid Temp Schema]
-        I1 --> I2[Execute Generated DDL]
-        I2 --> I3[Topologically Seed Mock Rows]
-        I3 --> I4[Verify Role Permission Conditions]
-        I4 --> I5[Drop Temp Schema]
+        J --> J1[Create sim_ uuid Temp Schema]
+        J1 --> J2[Execute Generated DDL]
+        J2 --> J3[Topologically Seed Mock Rows]
+        J3 --> J4[Verify Role Permission Conditions]
+        J4 --> J5[Drop Temp Schema]
     end
     
-    I5 --> J[Reports & Metrics Engine]
-    J -->|JSON Config Package| K[FastAPI /compile Endpoint]
-    K --> L[SaaS Dashboard UI]
+    J5 --> K[Traceability & Coverage Mapper]
+    K --> L[Reports & Metrics Engine]
+    L --> M[SaaS Dashboard UI]
+    
+    M -->|Edit & Recompile parent_compile_id| B
 ```
 
 ### Component Breakdown
