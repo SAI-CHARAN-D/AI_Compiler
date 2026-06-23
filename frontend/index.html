@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Compiler Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <span class="logo-text">AI Compiler</span>
+                <span class="badge">v0.1.0</span>
+            </div>
+            <div class="system-status">
+                <span class="status-indicator online"></span>
+                <span>Server Connected</span>
+            </div>
+        </header>
+
+        <main class="dashboard-grid">
+            <!-- Left Side: Controls & Prompts -->
+            <section class="controls-panel">
+                <div class="card prompt-card">
+                    <h2>Application Prompt</h2>
+                    <p class="card-subtitle">Enter your natural-language application description below</p>
+                    <textarea id="promptInput" placeholder="e.g. A task manager application where users can create tasks, assign them to members, and set priority. Team leads can approve tasks."></textarea>
+                    
+                    <div id="recompileBadge" class="recompile-badge hidden">
+                        <span>Recompiling child of Compile ID: </span><strong id="parentCompileIdVal">-</strong>
+                        <button id="cancelRecompileBtn" title="Cancel recompile flow">&times;</button>
+                    </div>
+
+                    <div class="action-bar">
+                        <button id="compileBtn" class="primary-btn">
+                            <span class="btn-text">Compile App</span>
+                            <span class="spinner hidden"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card metrics-summary-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Latency</span>
+                        <span id="metricLatency" class="metric-value">-</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Validation</span>
+                        <span id="metricValidation" class="metric-value">-</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Repairs</span>
+                        <span id="metricRepairs" class="metric-value">-</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Coverage</span>
+                        <span id="metricCoverage" class="metric-value">-</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Outputs & Panels -->
+            <section class="output-panel">
+                <div class="output-header">
+                    <h2>Compilation Outputs</h2>
+                    <div id="compileIdContainer" class="compile-id-badge hidden">
+                        Compile ID: <span id="currentCompileId">-</span>
+                        <button id="editRecompileBtn" class="edit-recompile-btn" title="Modify and recompile from this state">Edit & Recompile</button>
+                    </div>
+                </div>
+
+                <div id="welcomePlaceholder" class="welcome-card">
+                    <div class="welcome-icon">⚡</div>
+                    <h3>Ready for Compilation</h3>
+                    <p>Enter an application description and click Compile to begin the generation, validation, and simulation pipeline.</p>
+                </div>
+
+                <div id="panelsContainer" class="panels-container hidden">
+                    
+                    <!-- HERO SUMMARY CARD -->
+                    <div class="hero-summary-card">
+                        <h3>Compilation Summary</h3>
+                        <div class="hero-summary-grid">
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">Status</span>
+                                <span id="heroStatus" class="hero-badge-status">-</span>
+                            </div>
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">Compile ID</span>
+                                <span id="heroCompileId" class="hero-metric-value">-</span>
+                            </div>
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">Requirements</span>
+                                <span id="heroReqsCount" class="hero-metric-value">-</span>
+                            </div>
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">Assumptions</span>
+                                <span id="heroAssumptionsCount" class="hero-metric-value">-</span>
+                            </div>
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">Tables Generated</span>
+                                <span id="heroTablesCount" class="hero-metric-value">-</span>
+                            </div>
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">API Routes</span>
+                                <span id="heroRoutesCount" class="hero-metric-value">-</span>
+                            </div>
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">UI Pages</span>
+                                <span id="heroPagesCount" class="hero-metric-value">-</span>
+                            </div>
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">Coverage</span>
+                                <span id="heroCoveragePct" class="hero-metric-value">-</span>
+                            </div>
+                            <div class="hero-metric-card">
+                                <span class="hero-metric-label">Validation</span>
+                                <span id="heroValidationStatus" class="hero-badge-status">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top-level Tabs Navigation -->
+                    <div class="tabs-nav-bar">
+                        <button class="tab-nav-btn active" data-tab="overview">Overview</button>
+                        <button class="tab-nav-btn" data-tab="generated-app">Generated App</button>
+                        <button class="tab-nav-btn" data-tab="quality">Quality</button>
+                        <button class="tab-nav-btn" data-tab="traceability">Traceability</button>
+                        <button class="tab-nav-btn" data-tab="technical">Technical</button>
+                    </div>
+
+                    <!-- Tab Contents Container -->
+                    <div class="tab-contents">
+                        
+                        <!-- OVERVIEW TAB -->
+                        <div id="tab-overview" class="tab-pane active">
+                            <!-- Extracted Requirements -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">📋 Extracted Requirements</span>
+                                    <span class="header-badge" id="reqsCountBadge">0</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <table class="data-table" id="requirementsTable">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 15%;">ID</th>
+                                                <th>Requirement Description</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Inferred Assumptions -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">💡 Inferred Assumptions</span>
+                                    <span class="header-badge" id="assumptionsCountBadge">0</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <table class="data-table" id="assumptionsTable">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 15%;">ID</th>
+                                                <th style="width: 55%;">Assumption</th>
+                                                <th style="width: 15%;">Confidence</th>
+                                                <th>Reasoning</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Conflicts & Resolutions -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">⚠️ Conflicts & Resolutions</span>
+                                    <span class="header-badge" id="conflictsCountBadge">0</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <table class="data-table" id="conflictsTable">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 15%;">ID</th>
+                                                <th style="width: 25%;">Between Reqs</th>
+                                                <th style="width: 30%;">Conflict / Ambiguity</th>
+                                                <th>Proposed Resolution</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Requirements Coverage -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">📊 Requirements Coverage</span>
+                                    <span class="header-badge" id="coveragePctBadge">100%</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <div class="coverage-summary">
+                                        <div class="coverage-bar-container">
+                                            <div class="coverage-bar-fill" id="coverageBarFill" style="width: 0%;"></div>
+                                        </div>
+                                        <div class="coverage-text">
+                                            Total Requirements: <strong id="covTotal">0</strong> | 
+                                            Covered: <strong id="covCovered">0</strong> | 
+                                            Coverage: <strong id="covPct">0%</strong>
+                                        </div>
+                                    </div>
+                                    <h4 class="sub-heading">Missing Requirements</h4>
+                                    <div id="noMissingReqs" class="alert-box success">
+                                        ✓ No missing requirements. Full coverage achieved!
+                                    </div>
+                                    <ul class="list-box error hidden" id="missingReqsList"></ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- GENERATED APP TAB -->
+                        <div id="tab-generated-app" class="tab-pane">
+                            <!-- Generated Config -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">⚙️ Generated Config</span>
+                                    <span class="header-icon">▼</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <!-- Sub-tabs -->
+                                    <div class="subtabs-bar">
+                                        <button class="subtab-btn active" data-target="dbConfigContent">Database (DDL)</button>
+                                        <button class="subtab-btn" data-target="apiConfigContent">API Routes</button>
+                                        <button class="subtab-btn" data-target="uiConfigContent">UI Pages</button>
+                                        <button class="subtab-btn" data-target="rbacConfigContent">RBAC</button>
+                                        <button class="subtab-btn" data-target="rulesConfigContent">Rules</button>
+                                    </div>
+                                    
+                                    <div id="dbConfigContent" class="subtab-content active">
+                                        <pre class="code-box"><code id="dbSqlCode"></code></pre>
+                                    </div>
+                                    
+                                    <div id="apiConfigContent" class="subtab-content">
+                                        <table class="data-table" id="apiRoutesTable">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 15%;">Method</th>
+                                                    <th style="width: 35%;">Route</th>
+                                                    <th style="width: 20%;">Target Table</th>
+                                                    <th>Permission Guard</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                    
+                                    <div id="uiConfigContent" class="subtab-content">
+                                        <pre class="code-box"><code id="uiPagesCode"></code></pre>
+                                    </div>
+                                    
+                                    <div id="rbacConfigContent" class="subtab-content">
+                                        <pre class="code-box"><code id="rbacCode"></code></pre>
+                                    </div>
+                                    
+                                    <div id="rulesConfigContent" class="subtab-content">
+                                        <table class="data-table" id="rulesTable">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 20%;">Subject</th>
+                                                    <th style="width: 20%;">Action</th>
+                                                    <th style="width: 20%;">Object</th>
+                                                    <th>Rule Condition</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- QUALITY TAB -->
+                        <div id="tab-quality" class="tab-pane">
+                            <!-- Validation Status -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">🔍 Validation Status</span>
+                                    <span class="header-badge" id="validationBadge">PASS</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <div id="noValidationErrors" class="alert-box success">
+                                        ✓ All validator integrity checks passed successfully.
+                                    </div>
+                                    <table class="data-table hidden" id="validationErrorsTable">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 20%;">Check</th>
+                                                <th style="width: 15%;">Severity</th>
+                                                <th style="width: 45%;">Detail</th>
+                                                <th>Target</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Repairs Applied -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">🔧 Repairs Applied</span>
+                                    <span class="header-badge" id="repairsCountBadge">0</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <div id="noRepairsBox" class="alert-box info">
+                                        No repairs were required for this compilation run.
+                                    </div>
+                                    <ul class="list-box hidden" id="repairsList"></ul>
+                                </div>
+                            </div>
+
+                            <!-- Simulator Proof -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">🚀 Simulator Proof</span>
+                                    <span class="header-badge" id="executionBadge">PASS</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <div id="executionSuccessBox" class="alert-box success">
+                                        ✓ Simulator verified generated SQL and RBAC rules successfully in the temporary database schema.
+                                    </div>
+                                    <div id="executionFailBox" class="alert-box error hidden">
+                                        ✗ Simulation failed. The following errors were generated during validation check runs:
+                                    </div>
+                                    <ul class="list-box error hidden" id="executionErrorsList"></ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TRACEABILITY TAB -->
+                        <div id="tab-traceability" class="tab-pane">
+                            <!-- Requirements Traceability -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">🔗 Requirements Traceability</span>
+                                    <span class="header-icon">▼</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <p class="panel-desc">Click on any generated artifact to inspect its source requirement or assumption.</p>
+                                    <div class="traceability-split">
+                                        <div class="artifact-list" id="traceabilityArtifacts"></div>
+                                        <div class="traceability-details-card" id="traceabilityDetailsCard">
+                                            <div class="empty-state">Select an artifact on the left to inspect traceability</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TECHNICAL TAB -->
+                        <div id="tab-technical" class="tab-pane">
+                            <!-- Intermediate Representation (IR) -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">📐 Intermediate Representation (IR)</span>
+                                    <span class="header-icon">▼</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <pre class="code-box"><code id="irJsonCode"></code></pre>
+                                </div>
+                            </div>
+
+                            <!-- Aggregated Compile Report -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">📄 Aggregated Compile Report</span>
+                                    <span class="header-icon">▼</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <pre class="code-box"><code id="compileReportCode"></code></pre>
+                                </div>
+                            </div>
+
+                            <!-- Execution Metrics -->
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span class="header-title">📈 Execution Metrics</span>
+                                    <span class="header-icon">▼</span>
+                                </button>
+                                <div class="accordion-content">
+                                    <table class="data-table" id="metricsTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Metric Name</th>
+                                                <th>Value</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>Total Latency</td>
+                                                <td id="metricTableLatency">-</td>
+                                            </tr>
+                                            <tr>
+                                                <td>AI Generative Calls</td>
+                                                <td id="metricTableAiCalls">-</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Input Tokens</td>
+                                                <td id="metricTableInputTokens">-</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Output Tokens</td>
+                                                <td id="metricTableOutputTokens">-</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Estimated Cost (USD)</td>
+                                                <td id="metricTableCost">-</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Pipeline Retries</td>
+                                                <td id="metricTableRetries">-</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="script.js?v=2"></script>
+</body>
+</html>

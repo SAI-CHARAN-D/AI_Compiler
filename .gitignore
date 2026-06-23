@@ -1,0 +1,24 @@
+# Python virtual env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment secrets
+.env
+.env.backup
+.env.*
+!.env.example
+
+# Cache
+backend/llm/llm_cache.json
+
+# IDEs
+.vscode/
+.idea/
+
+# OS specific
+Thumbs.db
+ehthumbs.db
+Desktop.ini
