@@ -44,7 +44,15 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-)
+
+@app.on_event("startup")
+async def startup_event():
+    try:
+        db_mysql.initialize_database()
+        print("Database initialized successfully!")
+    except Exception as e:
+        print(f"Database initialization warning: {e}")
+
 
 
 class CompileRequest(BaseModel):
@@ -227,8 +235,18 @@ def run_compilation_pipeline(prompt: str, parent_compile_id: Optional[int] = Non
 async def compile_app(request: CompileRequest):
     """Compiles a new app from the natural-language prompt."""
     result = run_compilation_pipeline(request.prompt)
-    if result["compile_id"] == -1 and not os.environ.get("MYSQL_URL"):
-        raise HTTPException(status_code=500, detail="Database connection failed")
+    if result["compile_id"] == -1:
+        mysql_url = os.environ.get("MYSQL_URL")
+        if not mysql_url:
+            raise HTTPException(
+                status_code=500, 
+                detail="Database connection failed: MYSQL_URL environment variable is missing on Railway."
+            )
+        else:
+            raise HTTPException(
+                status_code=500, 
+                detail="Database connection failed: Unable to connect to the MySQL database. Please verify your host/credentials."
+            )
     return result
 
 
@@ -238,8 +256,18 @@ from fastapi.staticfiles import StaticFiles
 async def recompile_app(request: RecompileRequest):
     """Recompiles an app, linking back to a parent compilation ID."""
     result = run_compilation_pipeline(request.edited_prompt, parent_compile_id=request.parent_compile_id)
-    if result["compile_id"] == -1 and not os.environ.get("MYSQL_URL"):
-        raise HTTPException(status_code=500, detail="Database connection failed")
+    if result["compile_id"] == -1:
+        mysql_url = os.environ.get("MYSQL_URL")
+        if not mysql_url:
+            raise HTTPException(
+                status_code=500, 
+                detail="Database connection failed: MYSQL_URL environment variable is missing on Railway."
+            )
+        else:
+            raise HTTPException(
+                status_code=500, 
+                detail="Database connection failed: Unable to connect to the MySQL database. Please verify your host/credentials."
+            )
     return result
 
 
